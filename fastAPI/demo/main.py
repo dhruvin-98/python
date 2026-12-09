@@ -1,6 +1,8 @@
 import random
 
-from fastapi import FastAPI,HTTPException         
+from fastapi import FastAPI,HTTPException  
+
+from pydantic import BaseModel, Field
 
 app = FastAPI()
 
@@ -18,21 +20,43 @@ def get_random_number(max_value : int):
 
 items_db = []
 
-@app.get('/items')
-def get_items():
-    return items_db
+# @app.get('/items')
+# def get_items():
+#     return items_db
+
+# ...
+
+@app.get("/items")
+def get_randomized_items():
+    randomized = items_db.copy()
+    random.shuffle(randomized)
+    return {
+        "original_order": items_db,
+        "randomized_order": randomized,
+        "count": len(items_db)
+    }
+
+
+class Item(BaseModel):
+    name: str = Field(
+        min_length=1,
+        max_length=100,
+        description="The item name"
+    )
+
+
 
 @app.post("/items")
-def add_item(body: dict):
-      item_name = body.get("name")
-      if not item_name:
-          raise HTTPException(status_code=400, detail="'name' field is required")
+def add_item(item: Item):
+    #   item_name = body.get("name")
+    #   if not item_name:
+    #       raise HTTPException(status_code=400, detail="'name' field is required")
 
-      if item_name in items_db:
+      if item.name in items_db:
           raise HTTPException(status_code=400, detail="Item already exists")
 
-      items_db.append(item_name)
-      return {"message": "Item added successfully", "item": item_name}
+      items_db.append(item.name)
+      return {"message": "Item added successfully", "item": item.name}
 
 
 @app.put("/items/{update_item_name}")
